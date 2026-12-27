@@ -1,0 +1,28 @@
+name: Build DX11 proxy
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile x64 release
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $install = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $install) { throw 'MSVC installation not found on runner' }
+          $vcvars = Join-Path $install 'VC\Auxiliary\Build\vcvars64.bat'
+          $command = 'call "' + $vcvars + '" && cl /nologo /O2 /EHsc /std:c++17 /MT shadercheck.cpp /Fe:shadercheck.exe && shadercheck.exe && rc /nologo /fo proxy.res proxy.rc && cl /nologo /LD /O2 /EHsc /std:c++17 /MT /W4 dllmain.cpp /link /DEF:proxy.def /OUT:d3d11.dll /MACHINE:X64 proxy.res && dumpbin /exports d3d11.dll'
+          & $env:ComSpec /d /c $command
+          if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE" }
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SSRT-DX11-x64
+          path: |
+            d3d11.dll
+            SSRT.ini
+          if-no-files-found: error
