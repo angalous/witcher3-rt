@@ -175,7 +175,7 @@ static bool InitShaders(ID3D11Device* dev) {
     static HMODULE compiler = SystemLibrary(L"d3dcompiler_47.dll");
     auto compile = compiler ? reinterpret_cast<decltype(&D3DCompile)>(
         GetProcAddress(compiler, "D3DCompile")) : nullptr;
-    HRSRC res = FindResourceW(selfModule, MAKEINTRESOURCEW(101), RT_RCDATA);
+    HRSRC res = FindResourceA(selfModule, MAKEINTRESOURCEA(101), RT_RCDATA);
     if (!compile || !res) return false;
     HGLOBAL data = LoadResource(selfModule, res);
     const void* source = LockResource(data);
